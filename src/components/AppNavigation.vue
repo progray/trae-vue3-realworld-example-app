@@ -16,7 +16,7 @@
         >
           <AppLink
             class="nav-link"
-            :aria-label="link.title"
+            :aria-label="t(link.titleKey)"
             :name="link.name"
             active-class="active"
             :params="link.params"
