@@ -5,7 +5,7 @@
         class="navbar-brand"
         name="global-feed"
       >
-        conduit
+        {{ t('appName') }}
       </AppLink>
 
       <ul class="nav navbar-nav pull-xs-right">
@@ -28,13 +28,25 @@
             {{ link.title }}
           </AppLink>
         </li>
+        <li class="nav-item">
+          <select
+            class="form-control"
+            style="margin-top: 8px; width: auto;"
+            v-model="currentLocale"
+            @change="onLocaleChange"
+          >
+            <option value="en">English</option>
+            <option value="zh-CN">简体中文</option>
+          </select>
+        </li>
       </ul>
     </div>
   </nav>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteParams } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import type { AppRouteNames } from 'src/router'
@@ -49,6 +61,23 @@ interface NavLink {
 }
 
 const { user } = storeToRefs(useUserStore())
+const { locale, t } = useI18n()
+
+const currentLocale = ref(locale.value)
+
+onMounted(() => {
+  const savedLocale = localStorage.getItem('locale')
+  if (savedLocale) {
+    currentLocale.value = savedLocale
+    locale.value = savedLocale
+  }
+})
+
+function onLocaleChange() {
+  locale.value = currentLocale.value
+  localStorage.setItem('locale', currentLocale.value)
+  globalThis.location.reload()
+}
 
 const username = computed(() => user.value?.username)
 const displayStatus = computed(() => username.value ? 'authorized' : 'anonym')
@@ -56,28 +85,28 @@ const displayStatus = computed(() => username.value ? 'authorized' : 'anonym')
 const allNavLinks = computed<NavLink[]>(() => [
   {
     name: 'global-feed',
-    title: 'Home',
+    title: t('navLinks.home'),
     display: 'all',
   },
   {
     name: 'login',
-    title: 'Sign in',
+    title: t('navLinks.signIn'),
     display: 'anonym',
   },
   {
     name: 'register',
-    title: 'Sign up',
+    title: t('navLinks.signUp'),
     display: 'anonym',
   },
   {
     name: 'create-article',
-    title: 'New Post',
+    title: t('navLinks.newPost'),
     display: 'authorized',
     icon: 'ion-compose',
   },
   {
     name: 'settings',
-    title: 'Settings',
+    title: t('navLinks.settings'),
     display: 'authorized',
     icon: 'ion-gear-a',
   },
