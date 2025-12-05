@@ -24,10 +24,12 @@
     "generate:api": "curl -sL https://raw.githubusercontent.com/gothinkster/realworld/refs/heads/main/api/openapi.yml -o ./src/services/openapi.yml && sta generate -p ./src/services/openapi.yml -o ./src/services -n api.ts"
   },
   "dependencies": {
+    "bootstrap": "^5.3.8",
     "insane": "^2.6.2",
     "marked": "^16.3.0",
     "pinia": "^3.0.3",
     "vue": "^3.5.22",
+    "vue-i18n": "12.0.0-alpha.3",
     "vue-router": "^4.5.1"
   },
   "devDependencies": {

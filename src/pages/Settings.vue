@@ -4,7 +4,7 @@
       <div class="row">
         <div class="col-md-6 offset-md-3 col-xs-12">
           <h1 class="text-xs-center">
-            Your Settings
+            {{ t('settings.title') }}
           </h1>
 
           <ul class="error-messages">
@@ -21,7 +21,7 @@
                   class="form-control"
                   aria-label="Avatar picture url"
                   v-model="form.image"
-                  placeholder="URL of profile picture"
+                  :placeholder="t('settings.avatarPlaceholder')"
                 >
               </fieldset>
               <fieldset class="form-group">
@@ -30,7 +30,7 @@
                   class="form-control form-control-lg"
                   aria-label="Username"
                   v-model="form.username"
-                  placeholder="Your name"
+                  :placeholder="t('settings.usernamePlaceholder')"
                 >
               </fieldset>
               <fieldset class="form-group">
@@ -38,7 +38,7 @@
                   class="form-control form-control-lg"
                   aria-label="Bio"
                   v-model="form.bio"
-                  placeholder="Short bio about you"
+                  :placeholder="t('settings.bioPlaceholder')"
                   :rows="8"
                 />
               </fieldset>
@@ -48,7 +48,7 @@
                   class="form-control form-control-lg"
                   aria-label="Email"
                   v-model="form.email"
-                  placeholder="Email"
+                  :placeholder="t('settings.emailPlaceholder')"
                 >
               </fieldset>
               <fieldset class="form-group">
@@ -57,7 +57,7 @@
                   class="form-control form-control-lg"
                   aria-label="New password"
                   v-model="form.password"
-                  placeholder="New password"
+                  :placeholder="t('settings.passwordPlaceholder')"
                 >
               </fieldset>
               <button
@@ -65,7 +65,7 @@
                 class="btn btn-lg btn-primary pull-xs-right"
                 :disabled="isButtonDisabled"
               >
-                Update Settings
+                {{ t('settings.updateButton') }}
               </button>
             </fieldset>
           </form>
@@ -77,7 +77,7 @@
             aria-label="Logout"
             @click="onLogout"
           >
-            Or click here to logout.
+            {{ t('settings.logoutButton') }}
           </button>
         </div>
       </div>
@@ -87,10 +87,13 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { routerPush } from 'src/router'
 import { api, isFetchError } from 'src/services'
 import type { UpdateUser } from 'src/services/api'
 import { useUserStore } from 'src/store/user'
+
+const { t } = useI18n()
 
 const form: UpdateUser = reactive({})
 
