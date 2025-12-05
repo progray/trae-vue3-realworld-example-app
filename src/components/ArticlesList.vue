@@ -9,14 +9,14 @@
     v-if="articlesDownloading"
     class="article-preview"
   >
-    Articles are downloading...
+    {{ t('home.loading_articles') }}
   </div>
 
   <div
     v-else-if="articles.length === 0"
     class="article-preview"
   >
-    No articles are here... yet.
+    {{ t('home.no_articles') }}
   </div>
 
   <template v-else>
@@ -36,6 +36,7 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import { useArticles } from 'src/composable/use-articles'
 import AppPagination from './AppPagination.vue'
 import ArticlesListArticlePreview from './ArticlesListArticlePreview.vue'
@@ -52,6 +53,8 @@ const {
   tag,
   username,
 } = useArticles()
+
+const { t } = useI18n()
 
 await fetchArticles()
 </script>

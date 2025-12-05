@@ -24,6 +24,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import type { RouteParams } from 'vue-router'
 import { storeToRefs } from 'pinia'
 import type { ArticlesType } from 'src/composable/use-articles'
@@ -56,16 +57,18 @@ const props = withDefaults(defineProps<Props>(), {
   useUserFeed: false,
 })
 
+const { t } = useI18n()
+
 const allLinks = computed<ArticlesListNavLink[]>(() => [
   {
     name: 'global-feed',
     routeName: 'global-feed',
-    title: 'Global Feed',
+    title: t('header.global_feed'),
   },
   {
     name: 'my-feed',
     routeName: 'my-feed',
-    title: 'Your Feed',
+    title: t('header.your_feed'),
   },
   {
     name: 'tag-feed',

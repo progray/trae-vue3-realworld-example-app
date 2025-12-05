@@ -4,11 +4,11 @@
       <div class="row">
         <div class="col-md-6 offset-md-3 col-xs-12">
           <h1 class="text-xs-center">
-            Sign in
+            {{ t('login.title') }}
           </h1>
           <p class="text-xs-center">
             <AppLink name="register">
-              Need an account?
+              {{ t('login.subtitle') }}
             </AppLink>
           </p>
           <ul class="error-messages">
@@ -34,7 +34,7 @@
                 aria-label="Email"
                 v-model="form.email"
                 required
-                placeholder="Email"
+                placeholder="{{ t('login.email') }}"
               >
             </fieldset>
             <fieldset class=" form-group">
@@ -44,7 +44,7 @@
                 aria-label="Password"
                 v-model="form.password"
                 required
-                placeholder="Password"
+                placeholder="{{ t('login.password') }}"
               >
             </fieldset>
             <button
@@ -52,7 +52,7 @@
               class="btn btn-lg btn-primary pull-xs-right"
               :disabled="!form.email || !form.password"
             >
-              Sign in
+              {{ t('login.submit') }}
             </button>
           </form>
         </div>
@@ -63,6 +63,7 @@
 
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { routerPush } from 'src/router'
 import { api, isFetchError } from 'src/services'
 import type { LoginUser } from 'src/services/api'
@@ -73,6 +74,8 @@ const form: LoginUser = reactive({
   email: '',
   password: '',
 })
+
+const { t } = useI18n()
 
 const { updateUser } = useUserStore()
 
