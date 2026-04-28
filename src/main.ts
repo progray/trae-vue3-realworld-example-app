@@ -5,12 +5,23 @@ import registerGlobalComponents from './plugins/global-components'
 import setAuthorizationToken from './plugins/set-authorization-token'
 import { router } from './router'
 
-const app = createApp(App)
+async function prepareApp() {
+  if (import.meta.env.DEV) {
+    const { worker } = await import('./mocks/browser')
+    await worker.start({
+      onUnhandledRequest: 'bypass',
+    })
+  }
 
-app.use(createPinia())
-app.use(router)
+  const app = createApp(App)
 
-setAuthorizationToken()
-registerGlobalComponents(app)
+  app.use(createPinia())
+  app.use(router)
 
-app.mount('#app')
+  setAuthorizationToken()
+  registerGlobalComponents(app)
+
+  app.mount('#app')
+}
+
+await prepareApp()
