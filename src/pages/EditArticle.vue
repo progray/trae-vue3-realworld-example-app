@@ -3,6 +3,12 @@
     <div class="container page">
       <div class="row">
         <div class="col-md-10 offset-md-1 col-xs-12">
+          <ul v-if="errors.length > 0" class="error-messages">
+            <li v-for="(error, index) in errors" :key="index">
+              {{ error }}
+            </li>
+          </ul>
+
           <form @submit.prevent="onSubmit">
             <fieldset class="form-group">
               <input
@@ -35,10 +41,10 @@
                 :class="{ 'text-danger': !isBodyLongEnough }"
               >
                 <template v-if="!isBodyLongEnough">
-                  正文至少需要 {{ MIN_BODY_LENGTH }} 字，还差 {{ bodyWordsRemaining }} 字
+                  Body needs at least {{ MIN_BODY_LENGTH }} characters, {{ bodyWordsRemaining }} remaining
                 </template>
                 <template v-else>
-                  正文已满足 {{ MIN_BODY_LENGTH }} 字要求
+                  Body meets the {{ MIN_BODY_LENGTH }} characters requirement
                 </template>
               </p>
             </fieldset>
@@ -78,14 +84,15 @@
                 :disabled="!hasDraftChanges"
                 @click="onSaveDraft"
               >
-                保存草稿
+                Save Draft
               </button>
               <button
                 type="submit"
                 class="btn btn-lg btn-primary"
-                :disabled="isPublishDisabled"
+                :disabled="isPublishDisabled || isSubmitting"
               >
-                Publish Article
+                <span v-if="isSubmitting">Publishing...</span>
+                <span v-else>Publish Article</span>
               </button>
             </div>
           </form>
@@ -98,7 +105,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { api } from 'src/services'
+import { api, isFetchError } from 'src/services'
 import type { Article } from 'src/services/api'
 import { useDraftStore } from 'src/store/draft'
 import type { DraftArticle } from 'src/store/draft'
@@ -115,17 +122,7 @@ const router = useRouter()
 const slug = computed<string>(() => route.params.slug as string)
 
 const draftStore = useDraftStore()
-const {
-  bodyWordsRemaining,
-  isBodyLongEnough,
-  MIN_BODY_LENGTH,
-  hasDraft,
-  updateDraft,
-  resetDraft,
-  clearSavedDraft,
-  restoreDraft,
-  hasUnsavedChanges,
-} = draftStore
+const { MIN_BODY_LENGTH, updateDraft, resetDraft, clearSavedDraft, restoreDraft, hasUnsavedChanges, getBodyWordsRemaining, isBodyLongEnough: checkBodyLongEnough } = draftStore
 
 const isEditingPublishedArticle = computed(() => !!slug.value)
 
@@ -135,6 +132,9 @@ const form: FormState = reactive({
   body: '',
   tagList: [],
 })
+
+const errors = ref<string[]>([])
+const isSubmitting = ref(false)
 
 let initialPublishedArticle: DraftArticle | null = null
 
@@ -146,6 +146,9 @@ function addTag() {
 function removeTag(tag: string) {
   form.tagList = form.tagList.filter(t => t !== tag)
 }
+
+const bodyWordsRemaining = computed(() => getBodyWordsRemaining(form.body))
+const isBodyLongEnough = computed(() => checkBodyLongEnough(form.body))
 
 watch(
   () => ({
@@ -163,15 +166,22 @@ watch(
 )
 
 const hasDraftChanges = computed(() => {
-  if (isEditingPublishedArticle.value) {
-    return hasUnsavedChanges(initialPublishedArticle || undefined)
+  const currentForm: DraftArticle = {
+    title: form.title,
+    description: form.description,
+    body: form.body,
+    tagList: [...form.tagList],
   }
-  return hasDraft
+
+  if (isEditingPublishedArticle.value) {
+    return hasUnsavedChanges(currentForm, initialPublishedArticle || undefined)
+  }
+  return hasUnsavedChanges(currentForm)
 })
 
 const isPublishDisabled = computed(() => {
   const hasBasicContent = !!(form.title && form.description && form.body)
-  return !hasBasicContent || !isBodyLongEnough
+  return !hasBasicContent || !isBodyLongEnough.value
 })
 
 async function fetchArticle(slug: string) {
@@ -193,28 +203,44 @@ async function fetchArticle(slug: string) {
 function handleBeforeUnload(event: BeforeUnloadEvent) {
   if (hasDraftChanges.value) {
     event.preventDefault()
-    event.returnValue = '您有未保存的更改，确定要离开吗？'
-    return '您有未保存的更改，确定要离开吗？'
+    event.returnValue = 'You have unsaved changes. Are you sure you want to leave?'
+    return 'You have unsaved changes. Are you sure you want to leave?'
   }
 }
 
 function onSaveDraft() {
-  if (isEditingPublishedArticle.value) {
-    updateDraft({
-      title: form.title,
-      description: form.description,
-      body: form.body,
-      tagList: [...form.tagList],
-    })
-  }
-  else {
-    draftStore.saveDraft()
-  }
+  updateDraft({
+    title: form.title,
+    description: form.description,
+    body: form.body,
+    tagList: [...form.tagList],
+  })
+  errors.value = []
 }
 
 onMounted(async () => {
+  errors.value = []
+
   if (slug.value) {
-    await fetchArticle(slug.value)
+    try {
+      await fetchArticle(slug.value)
+    }
+    catch (error) {
+      if (isFetchError(error)) {
+        const errorData = error.error as { errors?: Record<string, string[]> }
+        if (errorData.errors) {
+          errors.value = Object.entries(errorData.errors).map(
+            ([field, messages]) => `${field} ${messages?.[0] || ''}`,
+          )
+        }
+        else {
+          errors.value = ['Failed to load article. Please try again.']
+        }
+      }
+      else {
+        errors.value = ['An unexpected error occurred.']
+      }
+    }
   }
   else {
     const savedDraft = restoreDraft()
@@ -234,24 +260,48 @@ onUnmounted(() => {
 })
 
 async function onSubmit() {
-  let article: Article
-  if (slug.value) {
-    article = await api.articles.updateArticle(slug.value, { article: form }).then(res => res.data.article)
-  }
-  else {
-    article = await api.articles.createArticle({ article: form }).then(res => res.data.article)
-    clearSavedDraft()
-    resetDraft()
-  }
+  errors.value = []
+  isSubmitting.value = true
 
-  return router.push({ name: 'article', params: { slug: article.slug } })
+  try {
+    let article: Article
+    if (slug.value) {
+      article = await api.articles.updateArticle(slug.value, { article: form }).then(res => res.data.article)
+    }
+    else {
+      article = await api.articles.createArticle({ article: form }).then(res => res.data.article)
+      clearSavedDraft()
+      resetDraft()
+    }
+
+    isSubmitting.value = false
+    return router.push({ name: 'article', params: { slug: article.slug } })
+  }
+  catch (error) {
+    isSubmitting.value = false
+
+    if (isFetchError(error)) {
+      const errorData = error.error as { errors?: Record<string, string[]> }
+      if (errorData.errors) {
+        errors.value = Object.entries(errorData.errors).map(
+          ([field, messages]) => `${field} ${messages?.[0] || ''}`,
+        )
+      }
+      else {
+        errors.value = ['Failed to publish article. Please try again.']
+      }
+    }
+    else {
+      errors.value = ['An unexpected error occurred.']
+    }
+  }
 }
 
 const removeNavigationGuard = router.beforeEach((_to, from, next) => {
   if (from.name === 'create-article' || from.name === 'edit-article') {
     if (hasDraftChanges.value) {
-      // eslint-disable-next-line no-alert -- 用户要求使用原生拦截提示
-      const confirmed = globalThis.confirm('您有未保存的更改，确定要离开吗？')
+      // eslint-disable-next-line no-alert -- Native confirmation for navigation guard
+      const confirmed = globalThis.confirm('You have unsaved changes. Are you sure you want to leave?')
       if (confirmed) {
         next()
       }
@@ -274,6 +324,13 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.error-messages {
+  color: #b85c5c;
+  list-style: none;
+  padding: 0;
+  margin-bottom: 1rem;
+}
+
 .text-danger {
   color: #b85c5c;
 }

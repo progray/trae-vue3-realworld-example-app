@@ -32,15 +32,6 @@ export const useDraftStore = defineStore('draft', () => {
     )
   })
 
-  const bodyWordCount = computed(() => draft.body.length)
-
-  const bodyWordsRemaining = computed(() => {
-    const remaining = MIN_BODY_LENGTH - draft.body.length
-    return Math.max(0, remaining)
-  })
-
-  const isBodyLongEnough = computed(() => draft.body.length >= MIN_BODY_LENGTH)
-
   function updateDraft(updates: Partial<DraftArticle>) {
     Object.assign(draft, updates)
   }
@@ -70,16 +61,31 @@ export const useDraftStore = defineStore('draft', () => {
     return { ...draft }
   }
 
-  function hasUnsavedChanges(compareTo?: DraftArticle): boolean {
-    if (!compareTo)
-      return hasDraft.value
+  function hasUnsavedChanges(current: DraftArticle, compareTo?: DraftArticle): boolean {
+    if (!compareTo) {
+      return !!(
+        current.title.trim()
+        || current.description.trim()
+        || current.body.trim()
+        || current.tagList.length > 0
+      )
+    }
 
     return (
-      draft.title !== compareTo.title
-      || draft.description !== compareTo.description
-      || draft.body !== compareTo.body
-      || JSON.stringify(draft.tagList) !== JSON.stringify(compareTo.tagList)
+      current.title !== compareTo.title
+      || current.description !== compareTo.description
+      || current.body !== compareTo.body
+      || JSON.stringify(current.tagList) !== JSON.stringify(compareTo.tagList)
     )
+  }
+
+  function getBodyWordsRemaining(body: string): number {
+    const remaining = MIN_BODY_LENGTH - body.length
+    return Math.max(0, remaining)
+  }
+
+  function isBodyLongEnough(body: string): boolean {
+    return body.length >= MIN_BODY_LENGTH
   }
 
   watch(draft, () => {
@@ -89,9 +95,7 @@ export const useDraftStore = defineStore('draft', () => {
   return {
     draft,
     hasDraft,
-    bodyWordCount,
-    bodyWordsRemaining,
-    isBodyLongEnough,
+    MIN_BODY_LENGTH,
     updateDraft,
     resetDraft,
     saveDraft,
@@ -99,6 +103,7 @@ export const useDraftStore = defineStore('draft', () => {
     restoreDraft,
     getDraft,
     hasUnsavedChanges,
-    MIN_BODY_LENGTH,
+    getBodyWordsRemaining,
+    isBodyLongEnough,
   }
 })
