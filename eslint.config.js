@@ -13,9 +13,13 @@ export default defineConfig({
   },
   rules: {
     'vue/custom-event-name-casing': ['error', 'kebab-case'],
+    'antfu/no-top-level-await': 'off',
   },
   ignores: [
     'src/services/api.ts',
+    'public/mockServiceWorker.js',
+    'dist/**',
+    'node_modules/**',
   ],
 }, {
   files: [
