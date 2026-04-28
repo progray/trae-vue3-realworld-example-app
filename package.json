@@ -83,5 +83,10 @@
       "name": "others(pages, hooks, etc)",
       "path": "dist/**/!(index-*.js|*.css)"
     }
-  ]
+  ],
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  }
 }
