@@ -19,6 +19,14 @@ export default defineConfig({
   build: {
     sourcemap: isTesting,
   },
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
+  },
   plugins: [
     vue(),
     allowAnalysis && analyzer({ summaryOnly: true }),
