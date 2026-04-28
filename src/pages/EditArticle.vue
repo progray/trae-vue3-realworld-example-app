@@ -135,8 +135,10 @@ const form: FormState = reactive({
 
 const errors = ref<string[]>([])
 const isSubmitting = ref(false)
+const isNavigatingAway = ref(false)
 
 let initialPublishedArticle: DraftArticle | null = null
+let navigationGuardRemoveFn: (() => void) | null = null
 
 const newTag = ref<string>('')
 function addTag() {
@@ -158,7 +160,7 @@ watch(
     tagList: [...form.tagList],
   }),
   newValue => {
-    if (!isEditingPublishedArticle.value) {
+    if (!isEditingPublishedArticle.value && !isSubmitting.value && !isNavigatingAway.value) {
       updateDraft(newValue)
     }
   },
@@ -166,6 +168,10 @@ watch(
 )
 
 const hasDraftChanges = computed(() => {
+  if (isSubmitting.value || isNavigatingAway.value) {
+    return false
+  }
+
   const currentForm: DraftArticle = {
     title: form.title,
     description: form.description,
@@ -201,7 +207,7 @@ async function fetchArticle(slug: string) {
 }
 
 function handleBeforeUnload(event: BeforeUnloadEvent) {
-  if (hasDraftChanges.value) {
+  if (hasDraftChanges.value && !isSubmitting.value && !isNavigatingAway.value) {
     event.preventDefault()
     event.returnValue = 'You have unsaved changes. Are you sure you want to leave?'
     return 'You have unsaved changes. Are you sure you want to leave?'
@@ -218,8 +224,44 @@ function onSaveDraft() {
   errors.value = []
 }
 
+function resetAllStates() {
+  form.title = ''
+  form.description = ''
+  form.body = ''
+  form.tagList = []
+  initialPublishedArticle = null
+  clearSavedDraft()
+  resetDraft()
+}
+
+function setupNavigationGuard() {
+  navigationGuardRemoveFn = router.beforeEach((_to, from, next) => {
+    if (from.name === 'create-article' || from.name === 'edit-article') {
+      if (hasDraftChanges.value) {
+        // eslint-disable-next-line no-alert -- Native confirmation for navigation guard
+        const confirmed = globalThis.confirm('You have unsaved changes. Are you sure you want to leave?')
+        if (confirmed) {
+          isNavigatingAway.value = true
+          resetAllStates()
+          next()
+        }
+        else {
+          next(false)
+        }
+      }
+      else {
+        next()
+      }
+    }
+    else {
+      next()
+    }
+  })
+}
+
 onMounted(async () => {
   errors.value = []
+  isNavigatingAway.value = false
 
   if (slug.value) {
     try {
@@ -252,11 +294,15 @@ onMounted(async () => {
     }
   }
 
+  setupNavigationGuard()
   window.addEventListener('beforeunload', handleBeforeUnload)
 })
 
 onUnmounted(() => {
   window.removeEventListener('beforeunload', handleBeforeUnload)
+  if (navigationGuardRemoveFn) {
+    navigationGuardRemoveFn()
+  }
 })
 
 async function onSubmit() {
@@ -270,11 +316,12 @@ async function onSubmit() {
     }
     else {
       article = await api.articles.createArticle({ article: form }).then(res => res.data.article)
-      clearSavedDraft()
-      resetDraft()
     }
 
+    isNavigatingAway.value = true
+    resetAllStates()
     isSubmitting.value = false
+
     return router.push({ name: 'article', params: { slug: article.slug } })
   }
   catch (error) {
@@ -296,31 +343,6 @@ async function onSubmit() {
     }
   }
 }
-
-const removeNavigationGuard = router.beforeEach((_to, from, next) => {
-  if (from.name === 'create-article' || from.name === 'edit-article') {
-    if (hasDraftChanges.value) {
-      // eslint-disable-next-line no-alert -- Native confirmation for navigation guard
-      const confirmed = globalThis.confirm('You have unsaved changes. Are you sure you want to leave?')
-      if (confirmed) {
-        next()
-      }
-      else {
-        next(false)
-      }
-    }
-    else {
-      next()
-    }
-  }
-  else {
-    next()
-  }
-})
-
-onUnmounted(() => {
-  removeNavigationGuard()
-})
 </script>
 
 <style scoped>

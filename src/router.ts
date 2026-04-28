@@ -40,11 +40,13 @@ export const routes: RouteRecordRaw[] = [
     name: 'edit-article',
     path: '/article/:slug/edit',
     component: () => import('./pages/EditArticle.vue'),
+    beforeEnter: () => isAuthorized() || { name: 'login' },
   },
   {
     name: 'create-article',
     path: '/article/create',
     component: () => import('./pages/EditArticle.vue'),
+    beforeEnter: () => isAuthorized() || { name: 'login' },
   },
   {
     name: 'login',
