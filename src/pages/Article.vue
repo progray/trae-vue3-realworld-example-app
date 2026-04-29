@@ -1,26 +1,12 @@
 <template>
   <div class="article-page">
-    <Suspense>
-      <ArticleDetail />
-      <template #fallback>
-        <div class="container page">
-          Article is downloading...
-        </div>
-      </template>
-    </Suspense>
+    <ArticleDetail />
 
-    <Suspense>
-      <div class="row">
-        <div class="col-xs-12 col-md-8 offset-md-2">
-          <ArticleDetailComments />
-        </div>
+    <div class="row">
+      <div class="col-xs-12 col-md-8 offset-md-2">
+        <ArticleDetailComments />
       </div>
-      <template #fallback>
-        <div class="container page">
-          Comments are downloading...
-        </div>
-      </template>
-    </Suspense>
+    </div>
   </div>
 </template>
 
