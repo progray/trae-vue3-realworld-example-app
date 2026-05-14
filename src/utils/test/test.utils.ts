@@ -1,4 +1,5 @@
 import { defineComponent, h, Suspense } from 'vue'
+import { createI18n } from 'vue-i18n'
 import type { RouteLocationRaw, Router } from 'vue-router'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { createTestingPinia } from '@pinia/testing'
@@ -8,6 +9,8 @@ import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import type { RenderOptions } from '@testing-library/vue'
 import AppLink from 'src/components/AppLink.vue'
+import en from 'src/locales/en'
+import zhCN from 'src/locales/zh-CN'
 import { routes } from 'src/router'
 
 export function createTestRouter(base?: string): Router {
@@ -36,11 +39,25 @@ export async function flushPromises(): Promise<void> {
   })
 }
 
+// 创建测试用的i18n实例
+function createTestI18n() {
+  return createI18n({
+    legacy: false,
+    locale: 'en',
+    fallbackLocale: 'en',
+    messages: {
+      en,
+      'zh-CN': zhCN,
+    },
+  })
+}
+
 export function renderOptions<C>(): RenderOptions<C>
 export function renderOptions<C>(args: Partial<Omit<RenderOptionsArgs, 'initialRoute'>>): RenderOptions<C>
 export async function renderOptions<C>(args: (Partial<RenderOptionsArgs> & { initialRoute: RouteLocationRaw })): Promise<RenderOptions<C>>
 export function renderOptions<C>(args: Partial<RenderOptionsArgs> = {}): RenderOptions<C> | Promise<RenderOptions<C>> {
   const router = args.router || createTestRouter()
+  const i18n = createTestI18n()
 
   const result = {
     props: args.props,
@@ -48,6 +65,7 @@ export function renderOptions<C>(args: Partial<RenderOptionsArgs> = {}): RenderO
     global: {
       plugins: [
         router,
+        i18n,
         createTestingPinia({
           initialState: {
             user: { user: null },

@@ -51,7 +51,7 @@ describe('# Settings Page', () => {
       initialRoute: '/settings',
     }))
 
-    expect(getByRole('button', { name: 'Update Settings' })).toHaveProperty('disabled')
+    expect(getByRole('button', { name: 'Save Settings' })).toHaveProperty('disabled')
   })
 
   it('should submit new settings when submit form', async () => {
@@ -63,9 +63,9 @@ describe('# Settings Page', () => {
       initialRoute: '/settings',
     }))
 
-    await fireEvent.update(getByPlaceholderText('Your name'), 'new username')
-    await fireEvent.update(getByPlaceholderText('New password'), 'new password')
-    await fireEvent.click(getByRole('button', { name: 'Update Settings' }))
+    await fireEvent.update(getByPlaceholderText('Username'), 'new username')
+    await fireEvent.update(getByPlaceholderText('New Password'), 'new password')
+    await fireEvent.click(getByRole('button', { name: 'Save Settings' }))
 
     const mockedRequest = await server.waitForRequest('PUT', '/api/user')
     expect(router.push).toHaveBeenCalledWith({ name: 'profile', params: { username: 'new username' } })
@@ -88,8 +88,8 @@ describe('# Settings Page', () => {
       initialState: { user: { user: fixtures.user } },
     }))
 
-    await userEvent.type(getByPlaceholderText('Your name'), 'new username')
-    await userEvent.click(getByRole('button', { name: 'Update Settings' }))
+    await userEvent.type(getByPlaceholderText('Username'), 'new username')
+    await userEvent.click(getByRole('button', { name: 'Save Settings' }))
 
     expect(getByText('username has already been taken')).toBeInTheDocument()
   })
