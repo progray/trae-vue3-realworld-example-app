@@ -3,9 +3,9 @@
     <div class="banner">
       <div class="container">
         <h1 class="logo-font">
-          conduit
+          {{ t('app.name') }}
         </h1>
-        <p>A place to share your knowledge.</p>
+        <p>{{ t('app.slogan') }}</p>
       </div>
     </div>
 
@@ -19,7 +19,7 @@
               use-tag-feed
             />
             <template #fallback>
-              Articles are downloading...
+              {{ t('home.articlesLoading') }}
             </template>
           </Suspense>
         </div>
@@ -29,7 +29,7 @@
             <Suspense>
               <PopularTags />
               <template #fallback>
-                Popular tags are downloading...
+                {{ t('home.tagsLoading') }}
               </template>
             </Suspense>
           </div>
@@ -40,6 +40,9 @@
 </template>
 
 <script setup lang="ts">
+import { useI18n } from 'vue-i18n'
 import ArticlesList from 'src/components/ArticlesList.vue'
 import PopularTags from 'src/components/PopularTags.vue'
+
+const { t } = useI18n()
 </script>
